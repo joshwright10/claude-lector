@@ -1,0 +1,14 @@
+{
+  "name": "lector",
+  "owner": {
+    "name": "Josh Wright"
+  },
+  "plugins": [
+    {
+      "name": "lector",
+      "source": "./",
+      "description": "Reads Claude's replies aloud with a natural local voice. Buttons above the prompt: speak, pause, resume, previous and next sentence or line, speed, and a per-session auto-read toggle. Pauses while you dictate."
+    }
+  ],
+  "description": "Lector: reads Claude's replies aloud with a natural local voice."
+}

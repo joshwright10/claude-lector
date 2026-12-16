@@ -1,0 +1,101 @@
+{
+  "name": "lector",
+  "version": "0.1.0",
+  "description": "Reads Claude's replies aloud with a natural local voice. Buttons above the prompt: speak, pause, resume, previous and next sentence or line, speed, and a per-session auto-read toggle. Pauses while you dictate.",
+  "author": {
+    "name": "Josh Wright"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/joshwright10/claude-lector",
+  "repository": "https://github.com/joshwright10/claude-lector",
+  "keywords": [
+    "text-to-speech",
+    "tts",
+    "accessibility",
+    "kokoro",
+    "voice",
+    "claude-code-mod"
+  ],
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "icons": {
+      "type": "string",
+      "title": "Button icons",
+      "description": "Nerd Font icons on the buttons. on: needs a Nerd Font as the terminal font, else empty boxes. off: text only.",
+      "options": [
+        "on",
+        "off"
+      ],
+      "default": "on"
+    },
+    "voice": {
+      "type": "string",
+      "title": "Voice",
+      "description": "Kokoro English voice. Run scripts/make_samples.py to hear them all (~/.claude/lector/samples/index.html). bm_ British male, bf_ British female, am_ American male, af_ American female.",
+      "options": [
+        "bm_george",
+        "bm_fable",
+        "bm_lewis",
+        "bm_daniel",
+        "bf_emma",
+        "bf_isabella",
+        "bf_alice",
+        "bf_lily",
+        "am_michael",
+        "am_adam",
+        "am_echo",
+        "am_eric",
+        "am_fenrir",
+        "am_liam",
+        "am_onyx",
+        "am_puck",
+        "am_santa",
+        "af_heart",
+        "af_bella",
+        "af_nicole",
+        "af_alloy",
+        "af_aoede",
+        "af_jessica",
+        "af_kore",
+        "af_nova",
+        "af_river",
+        "af_sarah",
+        "af_sky"
+      ],
+      "default": "bm_fable"
+    },
+    "speed": {
+      "type": "string",
+      "title": "Speed",
+      "description": "Playback speed to start each session at. The Speed button changes it for the current session only.",
+      "options": [
+        "1",
+        "1.2",
+        "1.5",
+        "2"
+      ],
+      "default": "1.2"
+    },
+    "pauseOnDictation": {
+      "type": "string",
+      "title": "Pause for dictation",
+      "description": "on: pause reading while you dictate (hold the spacebar), so the microphone does not hear the voice, and resume about 2 seconds after you stop talking.",
+      "options": [
+        "on",
+        "off"
+      ],
+      "default": "on"
+    },
+    "followAlong": {
+      "type": "string",
+      "title": "Follow along",
+      "description": "Marks the message being read in the transcript. sentence: a cursor at the word being read and the sentence highlighted where possible. cursor: the cursor only. off: nothing.",
+      "options": [
+        "sentence",
+        "cursor",
+        "off"
+      ],
+      "default": "sentence"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.DS_Store
+*.log
+# The engine writes and keeps its own type definitions here
+.claude-plugin/types/

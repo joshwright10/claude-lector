@@ -7,7 +7,7 @@ A lector was the person a cigar factory hired to read to the workers while they 
 It adds one row above the prompt. It never speaks by itself unless you turn on auto-read for that session.
 
 ```
-Text to speech -> Last reply ready   Speak   Auto-read off   1.2x
+Lector -> Last reply ready   Speak   Auto-read off   1.2x
 ```
 
 ## Features

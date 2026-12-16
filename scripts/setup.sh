@@ -74,7 +74,7 @@ Lector is set up.
 Next:
   1. In Claude Code run: /plugin install lector --marketplace joshwright10/claude-lector
      (skip this if you already installed the plugin)
-  2. Start a session and wait for Claude's first reply. A "Text to speech ->" row appears above the prompt.
+  2. Start a session and wait for Claude's first reply. A "Lector ->" row appears above the prompt.
   3. Press Speak.
 
 To hear every voice before you choose one:

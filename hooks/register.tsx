@@ -73,9 +73,8 @@ async function startReading($: EngineInterface, text: string) {
   if (Array.isArray(out.spans)) await update($, outline, () => ({ text, spans: out.spans as never }))
 }
 
-// The block's text with a cursor at the word being read and, where it is safe, the sentence highlighted.
-// Null leaves the block as it is.
-async function followText($: EngineInterface, block: string): Promise<string | null> {
+// The block split around the sentence being read, with a cursor at the word being read. Null leaves the block as it is.
+async function followParts($: EngineInterface, block: string) {
   if (followMode === 'off') return null
   const v = await read($, view)
   const o = await read($, outline)
@@ -86,10 +85,12 @@ async function followText($: EngineInterface, block: string): Promise<string | n
   const sentence = block.slice(base + span[0], base + span[1])
   const space = sentence.lastIndexOf(' ', Math.floor((v.frac ?? 0) * sentence.length))
   const at = space < 0 ? 0 : space + 1
-  const marked = `${sentence.slice(0, at)}\u25B8${sentence.slice(at)}`
-  const shown = followMode === 'sentence' && span[2] ? `\`${marked}\`` : marked
 
-  return block.slice(0, base + span[0]) + shown + block.slice(base + span[1])
+  return {
+    before: block.slice(0, base + span[0]),
+    marked: `${sentence.slice(0, at)}\u25B8${sentence.slice(at)}`,
+    after: block.slice(base + span[1]),
+  }
 }
 
 // Dictation streams its words into the prompt (origin "engine") and sends no key events while you hold space.
@@ -157,9 +158,15 @@ export const register: Register = (on, options) => {
 
   // Follow along: the message being read gets a cursor at the current word.
   on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
-    const text = await followText($, e.props.text)
+    const parts = await followParts($, e.props.text)
+    if (parts === null) return next(e)
+    const { before, marked, after } = parts
+    // Inline code is the one coloured style Markdown gives; it cannot hold marks, so they are dropped while the sentence is active.
+    const isCode = followMode === 'sentence' && !/[|<>\n]/.test(marked)
+    const flat = marked.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*~]/g, '')
+    const shown = isCode ? `\`${flat}\`` : marked
 
-    return next(text === null ? e : { ...e, props: { ...e.props, text } })
+    return next({ ...e, props: { ...e.props, text: before + shown + after } })
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {

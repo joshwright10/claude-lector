@@ -122,9 +122,18 @@ def locate(raw: str, sentence: str, at: int):
             return None
         end = _walk(raw, m.end(), toks[1:])
         if end is not None:
-            while end < len(raw) and raw[end] in ".!?:;":
-                end += 1
-            return m.start(), end
+            start = m.start()
+            while start > 0 and raw[start - 1] in "`*_~[(\"'":  # opening marks belong to the sentence
+                start -= 1
+            while end < len(raw):
+                if raw.startswith("](", end):  # a link target after the last word
+                    j = raw.find(")", end)
+                    end = j + 1 if j > 0 else end + 1
+                elif raw[end] in ".!?:;`*_~])\"'":
+                    end += 1
+                else:
+                    break
+            return start, end
         pos = m.start() + 1
 
 
@@ -415,6 +424,9 @@ def selftest():
     sp = spans_of(raw, sents)
     assert [raw[a:b] for a, b, _ in (x for x in sp if x)] == ["Plan", "See [docs](http://x.io/a) and **bold** text.",
                                                               "Second `code` one.", "A list item here.", "Last one."]
+    edge = "- **Setup:** copy it and remove `~/.claude/old`. Done.\n- `code` first, see [the docs](https://x.io/a)."
+    es = [t for t, _ in chunks_of(clean(edge))]
+    assert [edge[a:b] for a, b, _ in spans_of(edge, es)] == ["**Setup:**", "copy it and remove `~/.claude/old`.", "Done.", "`code` first, see [the docs](https://x.io/a)."]   # marks at both edges stay inside
     assert [x[2] if x else None for x in sp] == [True, False, False, True, None, True]   # markup inside: not plain; code cue: not found
     assert spans_of("Same. Same.", ["Same.", "Same."]) == [[0, 5, True], [6, 11, True]]   # repeats are found in order
     assert spans_of("nothing here", ["Absent words."]) == [None]

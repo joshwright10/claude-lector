@@ -121,6 +121,18 @@ export const register: Register = (on, options) => {
   })
 
   // Keeps the new reply and resets the player, so the band offers Speak for it. Speaking starts when a button is pressed.
+  // Sending a message ends the reading, so old speech does not run over the new turn.
+  on('prompt.submit', async ($, e, next) => {
+    try {
+      const { state } = await read($, view)
+      if (!e.isMeta && (state === 'playing' || state === 'paused')) await ctl($, ['stop'])
+    } catch {
+      // never block the message
+    }
+
+    return next(e)
+  })
+
   on('turn.complete', async ($, e, next) => {
     if (!e.agentId && e.reason === 'answer' && e.answer.trim()) {
       await update($, answer, () => e.answer)

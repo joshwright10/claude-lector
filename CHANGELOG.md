@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/joshwright10/claude-lector/compare/v0.1.1...v0.1.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* keep Markdown marks at sentence edges inside the highlight span ([0724359](https://github.com/joshwright10/claude-lector/commit/072435940fd7130663c8d33c66b4f1065e6d43ba))
+
 ## [0.1.1](https://github.com/joshwright10/claude-lector/compare/v0.1.0...v0.1.1) (2026-12-16)
 
 

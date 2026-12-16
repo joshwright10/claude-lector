@@ -146,7 +146,7 @@ export const register: Register = (on, options) => {
         $.clock.after(0, async () => {
           if ((await read($, view)).state !== 'playing') return
           await ctl($, ['pause'])
-          $.ui.toast('Text to speech paused for dictation. It resumes when you stop talking.')
+          $.ui.toast('Lector paused for dictation. It resumes when you stop talking.')
           resumeWhenQuiet($, now)
         })
       }
@@ -185,7 +185,7 @@ export const register: Register = (on, options) => {
     return (
       <Box>
         <Text color="green" bold>
-          Text to speech -&gt;{' '}
+          Lector -&gt;{' '}
         </Text>
         <Text dimColor>{status} </Text>
         {!isActive && text !== null && (

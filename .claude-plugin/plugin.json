@@ -86,6 +86,16 @@
       ],
       "default": "on"
     },
+    "stopOnMessage": {
+      "type": "string",
+      "title": "Stop when you send a message",
+      "description": "on: reading stops when you send a message (agent and task notifications never stop it). off: reading carries on until it ends or you press Stop.",
+      "options": [
+        "on",
+        "off"
+      ],
+      "default": "on"
+    },
     "followAlong": {
       "type": "string",
       "title": "Follow along",

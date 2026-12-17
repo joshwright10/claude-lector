@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/joshwright10/claude-lector/compare/v0.2.0...v0.3.0) (2026-12-17)
+
+
+### Features
+
+* show the Lector band from session start ([#14](https://github.com/joshwright10/claude-lector/issues/14)) ([469f9a3](https://github.com/joshwright10/claude-lector/commit/469f9a317ea3af450e3a27bddb3bdfc22316c9c2))
+
 ## [0.2.0](https://github.com/joshwright10/claude-lector/compare/v0.1.2...v0.2.0) (2026-12-17)
 
 

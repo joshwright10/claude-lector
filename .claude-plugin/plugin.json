@@ -1,6 +1,6 @@
 {
   "name": "lector",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Reads Claude's replies aloud with a natural local voice. Buttons above the prompt: speak, pause, resume, previous and next sentence or line, speed, and a per-session auto-read toggle. Pauses while you dictate.",
   "author": {
     "name": "Josh Wright"

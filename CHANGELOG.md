@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/joshwright10/claude-lector/compare/v0.1.2...v0.2.0) (2026-12-17)
+
+
+### Features
+
+* show the logo mark in the row ([#13](https://github.com/joshwright10/claude-lector/issues/13)) ([4c8ee3a](https://github.com/joshwright10/claude-lector/commit/4c8ee3a7b09858cc06ba02bfd0bf895659829878))
+
+
+### Bug Fixes
+
+* keep reading when an agent or task notification arrives ([#11](https://github.com/joshwright10/claude-lector/issues/11)) ([f32b749](https://github.com/joshwright10/claude-lector/commit/f32b7492a8f98ba720f0d6ba98c0ed7baabb8b18))
+
 ## [0.1.2](https://github.com/joshwright10/claude-lector/compare/v0.1.1...v0.1.2) (2026-12-16)
 
 

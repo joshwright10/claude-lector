@@ -12,6 +12,6 @@ export type Outline = { text: string; spans: ([number, number, boolean] | null)[
 
 declare module 'claude-code' {
   interface PluginState {
-    'lector': { answer: string | null; view: View; isAuto: boolean; speedOverride: number | null; outline: Outline }
+    'lector': { answer: string | null; parts: string[]; view: View; isAuto: boolean; speedOverride: number | null; outline: Outline }
   }
 }

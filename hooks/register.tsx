@@ -6,6 +6,8 @@ import type { View } from '../types'
 const SPEEDS = [1, 1.2, 1.5, 2]
 const IDLE: View = { state: 'idle', pos: 0, total: 0, isFinal: false, speed: 1.2, idx: 0, frac: 0 }
 const answer = atom({ plugin: 'lector', key: 'answer' } as const, null)
+// The text of every main-loop step since the person's last message: the whole reply, which can span several turns.
+const parts = atom({ plugin: 'lector', key: 'parts' } as const, [] as string[])
 const view = atom({ plugin: 'lector', key: 'view' } as const, IDLE)
 // Set by the Speed button; null means the "speed" setting applies.
 const speedOverride = atom({ plugin: 'lector', key: 'speedOverride' } as const, null)
@@ -130,7 +132,9 @@ export const register: Register = (on, options) => {
   on('prompt.submit', async ($, e, next) => {
     try {
       const { state } = await read($, view)
-      if (isStopOnMessage && (e.origin.kind === 'composer' || e.origin.kind === 'bridge') && !e.isMeta && (state === 'playing' || state === 'paused')) await ctl($, ['stop'])
+      const isPerson = (e.origin.kind === 'composer' || e.origin.kind === 'bridge') && !e.isMeta
+      if (isPerson) await update($, parts, () => [])
+      if (isStopOnMessage && isPerson && (state === 'playing' || state === 'paused')) await ctl($, ['stop'])
     } catch {
       // never block the message
     }
@@ -138,9 +142,25 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
+  // Collects the text of each step, so a reply split by tool calls or agent notifications is kept whole.
+  on('turn.step', async function* ($, e, next) {
+    const res = yield* next(e)
+    try {
+      if (!e.agentId && res.answer.trim()) await update($, parts, was => [...was, res.answer.trim()])
+    } catch {
+      // never break the step
+    }
+
+    return res
+  })
+
   on('turn.complete', async ($, e, next) => {
     if (!e.agentId && e.reason === 'answer' && e.answer.trim()) {
-      await update($, answer, () => e.answer)
+      const all = await read($, parts)
+      const last = e.answer.trim()
+      // Falls back to the final answer alone if the steps were not seen.
+      const whole = all.length > 0 && all[all.length - 1] === last ? all.join('\n\n') : [...all, last].join('\n\n')
+      await update($, answer, () => whole)
       // speak replaces any reading in progress; stop alone resets the band for a manual Speak
       await (await read($, isAuto) ? startReading($, e.answer) : ctl($, ['stop']))
     }

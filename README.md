@@ -4,14 +4,6 @@
 
 Reads Claude's replies out loud in [Claude Code](https://claude.com/claude-code) with a natural voice that runs on your Mac. Nothing leaves your machine.
 
-A lector was the person a cigar factory hired to read to the workers while they worked.
-
-It adds one row above the prompt. It never speaks by itself unless you turn on auto-read for that session.
-
-```
-Lector -> Last reply ready   Speak   Auto-read off   1.2x
-```
-
 ## Features
 
 - Local [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) voice, 28 English voices. macOS `say` is the fallback.

@@ -11,6 +11,7 @@ Reads Claude's replies out loud in [Claude Code](https://claude.com/claude-code)
 - Gapless playback. Pause and resume are instant and exact.
 - Previous and next sentence or line, and a 1x, 1.2x, 1.5x, 2x speed button.
 - Per-session auto-read toggle, off by default.
+- Sessions take turns: a reading in another session waits, showing "Waiting for another reading", until the one playing finishes or is paused or stopped.
 - Pauses while you hold space to dictate, and resumes about 4 seconds after you stop talking.
 - Follow along: a `▸` cursor moves through the transcript and the current sentence is highlighted.
 
@@ -18,7 +19,7 @@ Reads Claude's replies out loud in [Claude Code](https://claude.com/claude-code)
 
 - macOS on Apple Silicon (Intel and Linux are untested)
 - Claude Code with mod support (developed on 2.1.345 to 2.1.348)
-- Python 3.12 (`brew install python@3.12`)
+- Python 3.11 to 3.13, not 3.14 or later (`brew install python@3.12`)
 - About 520 MB of disk
 - A [Nerd Font](https://www.nerdfonts.com/) for the button icons (optional, see **Button icons**)
 
@@ -55,7 +56,7 @@ When Claude has replied, press **Speak** in the row above the prompt.
 | **1.2x** | Cycle the speed for this session |
 | **Auto-read** | Read every new reply for this session |
 
-A new reply resets the row to **Speak**. The row appears after the first reply of a session.
+A new reply resets the row to **Speak**, unless something is reading and the reply answers an agent or task notification. The row shows from the start of a session, and **Speak** appears after the first reply.
 
 ## Configure
 
@@ -89,7 +90,8 @@ Claude Code -> mod (hooks/register.tsx) --unix socket--> player (player/player.p
 ```
 
 - The mod draws the row, keeps state, and sends commands to the player.
-- The player is a background Python process started by Speak. It voices sentences ahead with Kokoro and feeds one [sounddevice](https://python-sounddevice.readthedocs.io/) stream, so pausing just stops feeding it.
+- Each session has its own player: a background Python process started by the first Speak. It stays up for 30 minutes after a reading ends, so the next Speak skips the model load. It voices sentences ahead with Kokoro and feeds one [sounddevice](https://python-sounddevice.readthedocs.io/) stream, so pausing just stops feeding it.
+- Players in different sessions share a lock file, so only one is audible at a time.
 - Follow along maps each spoken sentence back to its place in the reply's Markdown. The active sentence is drawn as inline code, the one coloured style Markdown gives, with its marks removed for that time.
 - Dictation pause: Claude Code sends a few space key repeats, then streams the words into the prompt. Lector pauses on the repeats and resumes when the dictated text has been quiet for 4 seconds. This is a heuristic.
 
@@ -126,6 +128,7 @@ Lector is MIT and copies no code from these. The GPL packages go into your own p
 - Sentences with a table bar, angle bracket or line break get the cursor only.
 - Dictation relies on how Claude Code behaves today. A pause longer than 4 seconds while dictating can resume the reading early.
 - Speed changes apply from the next sentence.
+- Waiting readings are not strictly first come, first served. A paused reading gives up its turn and waits again on resume.
 
 ## Development
 

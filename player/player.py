@@ -13,7 +13,8 @@ import json, os, re, socket, subprocess, sys, tempfile, threading, time
 
 DIR = os.environ.get("LECTOR_HOME", os.path.expanduser("~/.claude/lector"))  # venv, models and the socket live here
 RUN_DIR = os.environ.get("LECTOR_RUN_DIR", DIR)  # the socket; tests point it elsewhere
-SOCK = os.path.join(RUN_DIR, "p.sock")  # short path: unix socket paths cap near 100 bytes
+_SESSION = re.sub(r"[^0-9a-zA-Z]", "", os.environ.get("LECTOR_SESSION", ""))[:8]  # one player per session
+SOCK = os.path.join(RUN_DIR, f"p-{_SESSION}.sock" if _SESSION else "p.sock")  # short path: unix socket paths cap near 100 bytes
 VOICE = os.environ.get("LECTOR_SAY_VOICE", "Samantha")  # macOS `say` fallback voice
 RATE = os.environ.get("LECTOR_SAY_RATE", "175")  # `say` words per minute at speed 1
 KOKORO_VOICE = os.environ.get("LECTOR_VOICE", "bm_fable")
@@ -202,7 +203,7 @@ class Player:
     """Voices sentences ahead of the play position and feeds them to one open audio stream.
     Pause just stops feeding it, so pause, resume and stepping are instant and exact."""
 
-    def __init__(self, chunks: list, synth=None, open_stream: bool = True):
+    def __init__(self, chunks: list, synth=None, open_stream: bool = True, queued: bool = False):
         import numpy as np
         self.np = np
         self.chunks = [t for t, _ in chunks]
@@ -214,6 +215,7 @@ class Player:
         self.off = 0  # samples of it already played
         self.rate = get_speed()
         self.paused = False
+        self.queued = queued  # waiting for another session's reading to finish: voiced, but silent
         self.stopped = False
         self.cv = threading.Condition()
         self.stream = None
@@ -256,7 +258,7 @@ class Player:
         """The next `frames` samples to play: silence while paused, finished, or waiting for a sentence."""
         out = self.np.zeros(frames, dtype="float32")
         with self.cv:
-            if self.paused or self.stopped:
+            if self.paused or self.queued or self.stopped:
                 return out
             pos = 0
             while pos < frames and self.idx < len(self.chunks):
@@ -279,6 +281,10 @@ class Player:
     def resume(self):
         with self.cv:
             self.paused = False
+
+    def set_queued(self, queued: bool):
+        with self.cv:
+            self.queued = queued
 
     def set_speed(self, rate: float):
         with self.cv:  # the sentence playing finishes as it is; the ones after are voiced again at the new speed
@@ -307,19 +313,67 @@ class Player:
             done = self.idx >= n
             a = self.audio[self.idx] if self.idx < n else None
             frac = 0.0 if a is None else min(1.0, self.off / max(len(a) - self.pad[self.idx], 1))
-            return {"state": "done" if done else "paused" if self.paused else "playing",
+            return {"state": "done" if done else "paused" if self.paused or self.queued else "playing", "queued": self.queued and not self.paused and not done,
                     "pos": round(pos, 1), "total": round(total, 1), "idx": self.idx, "frac": round(frac, 2),
                     "isFinal": all(self.audio[k] is not None and self.spd[k] == self.rate for k in range(min(self.idx, n), n)),
                     "speed": self.rate}
 
 
-def daemon():
-    raw = sys.stdin.read()
+def gate(p):
+    """Holds a lock shared by all sessions while this reading is audible, so readings play one at a time."""
+    import fcntl
+    with open(os.path.join(RUN_DIR, "audio.lock"), "a") as f:
+        while not p.stopped:
+            while not p.stopped:
+                try:
+                    fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except OSError:
+                    time.sleep(0.05)
+            else:
+                return
+            p.set_queued(False)
+            while not p.stopped and p.idx < len(p.chunks) and not p.paused:
+                time.sleep(0.05)
+            p.set_queued(True)  # silent from here: resuming or stepping back waits for the lock again
+            fcntl.flock(f, fcntl.LOCK_UN)
+            while not p.stopped and (p.idx >= len(p.chunks) or p.paused):
+                time.sleep(0.05)
+
+
+_synth = None
+_synth_lock = threading.Lock()
+
+
+def shared_synth(text, speed, pause):
+    """One voice engine for every reading this daemon plays; loaded on first use, and one sentence at a time."""
+    global _synth
+    with _synth_lock:
+        if _synth is None:
+            _synth = kokoro_engine() or say_engine()
+        return _synth(text, speed, pause)
+
+
+def begin(raw: str):
+    """Starts a reading and returns (player, spans), or (None, None) when there is nothing to say."""
     chunks = chunks_of(clean(raw))
     if not chunks:
+        return None, None
+    p = Player(chunks, synth=shared_synth, queued=True)  # raises when there is no audio output
+    threading.Thread(target=gate, args=(p,), daemon=True).start()
+    for _ in range(20):  # an unclaimed lock is taken at once: do not report a wait
+        if not p.queued:
+            break
+        time.sleep(0.01)
+    return p, spans_of(raw, [t for t, _ in chunks])
+
+
+def daemon():
+    """Plays one reading at a time and stays up between them, so the next one skips the model load."""
+    global KOKORO_VOICE
+    p, spans = begin(sys.stdin.read())
+    if p is None:
         return
-    spans = spans_of(raw, [t for t, _ in chunks])
-    p = Player(chunks)  # raises when there is no audio output: no socket, so the client reports idle
     os.makedirs(RUN_DIR, exist_ok=True)
     if os.path.exists(SOCK):
         os.unlink(SOCK)
@@ -327,18 +381,18 @@ def daemon():
     srv.bind(SOCK)
     srv.listen(4)
     srv.settimeout(5)
-    done_since = None
+    idle_since = None
     try:
         while True:
             try:
                 conn, _ = srv.accept()
             except socket.timeout:
-                if p.status()["state"] == "done":
-                    done_since = done_since or time.monotonic()
-                    if time.monotonic() - done_since > IDLE_EXIT_S:
+                if p is None or p.status()["state"] == "done":
+                    idle_since = idle_since or time.monotonic()
+                    if time.monotonic() - idle_since > IDLE_EXIT_S:
                         break
                 else:
-                    done_since = None
+                    idle_since = None
                 continue
             with conn:
                 try:
@@ -346,24 +400,39 @@ def daemon():
                 except ValueError:
                     continue
                 cmd = req.get("cmd")
-                if cmd == "pause":
-                    p.pause()
-                elif cmd == "resume":
-                    p.resume()
-                elif cmd == "speed":
-                    p.set_speed(float(req["value"]))
-                elif cmd == "step":
-                    p.step(req["unit"], req["direction"])
-                elif cmd == "stop":
-                    p.stop()
-                reply = {"state": "idle", "speed": get_speed()} if cmd == "stop" else p.status()
-                if cmd == "outline":
-                    reply["spans"] = spans
+                idle = {"state": "idle", "speed": get_speed()}
+                if cmd == "speak":
+                    if p:
+                        p.stop()
+                    KOKORO_VOICE = req.get("voice") or KOKORO_VOICE
+                    os.environ["LECTOR_SPEED"] = str(req.get("speed") or get_speed())
+                    try:
+                        p, spans = begin(req.get("text", ""))
+                        reply = {**(p.status() if p else {"state": "idle", "speed": get_speed()}), "spoke": True}
+                    except Exception:
+                        p = spans = None
+                        reply = {**idle, "spoke": True, "error": "No audio output is available."}
+                elif p is None:
+                    reply = {**idle, "speed": req.get("value", get_speed())} if cmd == "speed" else idle
+                else:
+                    if cmd == "pause":
+                        p.pause()
+                    elif cmd == "resume":
+                        p.resume()
+                    elif cmd == "speed":
+                        p.set_speed(float(req["value"]))
+                    elif cmd == "step":
+                        p.step(req["unit"], req["direction"])
+                    elif cmd == "stop":
+                        p.stop()
+                        p = spans = None
+                    reply = idle if p is None else p.status()
+                    if cmd == "outline" and p:
+                        reply["spans"] = spans
                 conn.sendall((json.dumps(reply) + "\n").encode())
-                if cmd == "stop":
-                    break
     finally:
-        p.stop()
+        if p:
+            p.stop()
         srv.close()
         if os.path.exists(SOCK):
             os.unlink(SOCK)
@@ -383,15 +452,20 @@ def call(req: dict, timeout: float = 3.0):
 
 
 def speak(text: str):
-    if call({"cmd": "stop"}) is None and os.path.exists(SOCK):
-        os.unlink(SOCK)  # stale socket from a crashed daemon
-    for _ in range(30):  # the old daemon removes its socket as it exits
-        if not os.path.exists(SOCK):
-            break
-        time.sleep(0.1)
     if not os.path.exists(VENV_PY):  # the venv holds the audio libraries and Kokoro
         return {"state": "idle", "speed": get_speed(),
                 "error": "Lector is not set up yet. Run scripts/setup.sh from the repository (see the README)."}
+    r = call({"cmd": "speak", "text": text, "voice": KOKORO_VOICE, "speed": get_speed()}, timeout=10)
+    if r and r.get("spoke"):  # the running player took it
+        return r
+    if r is None and os.path.exists(SOCK):
+        os.unlink(SOCK)  # stale socket from a crashed daemon
+    elif r is not None:
+        call({"cmd": "stop"})  # a player from an older version: it ignores speak, so stop it and start afresh
+        for _ in range(30):  # the old daemon removes its socket as it exits
+            if not os.path.exists(SOCK):
+                break
+            time.sleep(0.1)
     d = subprocess.Popen([VENV_PY, "-I", os.path.abspath(__file__), "daemon"],
                          stdin=subprocess.PIPE, stdout=DEVNULL, stderr=DEVNULL,
                          start_new_session=True)
@@ -473,6 +547,15 @@ def selftest():
     p.step("sentence", "prev")
     assert p.status()["pos"] == 0.0
     p.stop()
+    q = Player([("a", 0)], synth=lambda text, speed, pause: np.ones(100, dtype="float32"), open_stream=False, queued=True)
+    for _ in range(100):
+        if q.status()["isFinal"]:
+            break
+        time.sleep(0.02)
+    assert q.status()["state"] == "paused" and q.status()["queued"] and not q.fill(50).any()  # waits its turn, silently
+    q.set_queued(False)
+    assert q.status()["state"] == "playing" and q.fill(50).all()
+    q.stop()
     print("selftest ok")
 
 

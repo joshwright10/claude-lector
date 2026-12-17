@@ -40,4 +40,6 @@ CI runs the selftest without the venv, a JSON check and `shellcheck scripts/setu
 ## Behaviour worth knowing
 
 - While dictating, Claude Code sends a few space key repeats and then only `prompt.change` events with `origin.kind` `engine`. Resume waits for those to go quiet.
+- Each session has its own player and socket, `p-<first 8 characters of the session id>.sock`, chosen by `LECTOR_SESSION`. The player stays up between readings: `speak` sends the new text to it, so the voice model loads once. A player from an older version ignores `speak`; the client stops it and starts a new one.
+- Readings from different sessions take turns through a shared lock file, `audio.lock` (`gate` in `player.py`). A waiting reading reports state `paused` with `queued: true`. Pausing or finishing gives the lock up; resuming waits for it again.
 - Follow-along needs each spoken sentence located in the reply's Markdown (`spans_of` in `player.py`). "See table." and "See code." have no span.

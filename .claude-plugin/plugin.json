@@ -79,7 +79,7 @@
     "pauseOnDictation": {
       "type": "string",
       "title": "Pause for dictation",
-      "description": "on: pause reading while you dictate (hold the spacebar), so the microphone does not hear the voice, and resume about 2 seconds after you stop talking.",
+      "description": "on: pause reading while you dictate (hold the spacebar), so the microphone does not hear the voice, and resume about 4 seconds after you stop talking.",
       "options": [
         "on",
         "off"

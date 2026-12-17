@@ -4,7 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { View } from '../types'
 
 const SPEEDS = [1, 1.2, 1.5, 2]
-const IDLE: View = { state: 'idle', pos: 0, total: 0, isFinal: false, speed: 1.2, idx: 0, frac: 0 }
+const IDLE: View = { state: 'idle', pos: 0, total: 0, isFinal: false, speed: 1.2, idx: 0, frac: 0, queued: false }
 const answer = atom({ plugin: 'lector', key: 'answer' } as const, null)
 // The text of every main-loop step since the person's last message: the whole reply, which can span several turns.
 const parts = atom({ plugin: 'lector', key: 'parts' } as const, [] as string[])
@@ -15,6 +15,8 @@ const speedOverride = atom({ plugin: 'lector', key: 'speedOverride' } as const, 
 const isAuto = atom({ plugin: 'lector', key: 'isAuto' } as const, false)
 // Where each sentence being read sits in the reply's Markdown, for following along in the transcript.
 const outline = atom({ plugin: 'lector', key: 'outline' } as const, null)
+// Whether the current turn was started by the person (not by an agent or task notification).
+const isPersonTurn = atom({ plugin: 'lector', key: 'isPersonTurn' } as const, true)
 
 // Nerd Font glyphs: md-play, md-pause, md-stop, md-skip_previous, md-skip_next, md-chevron_double_left/right.
 const GLYPHS = {
@@ -57,7 +59,7 @@ async function ctl($: EngineInterface, args: string[], text?: string) {
       {
         stdin: text,
         timeoutMs: 15000,
-        env: { LECTOR_VOICE: voice, LECTOR_SPEED: String(speed) },
+        env: { LECTOR_VOICE: voice, LECTOR_SPEED: String(speed), LECTOR_SESSION: env.CLAUDE_CODE_SESSION_ID ?? '' },
       },
     )
     reply = JSON.parse(ran.stdout)
@@ -133,6 +135,7 @@ export const register: Register = (on, options) => {
     try {
       const { state } = await read($, view)
       const isPerson = (e.origin.kind === 'composer' || e.origin.kind === 'bridge') && !e.isMeta
+      await update($, isPersonTurn, () => isPerson)
       if (isPerson) await update($, parts, () => [])
       if (isStopOnMessage && isPerson && (state === 'playing' || state === 'paused')) await ctl($, ['stop'])
     } catch {
@@ -161,8 +164,11 @@ export const register: Register = (on, options) => {
       // Falls back to the final answer alone if the steps were not seen.
       const whole = all.length > 0 && all[all.length - 1] === last ? all.join('\n\n') : [...all, last].join('\n\n')
       await update($, answer, () => whole)
+      const { state } = await read($, view)
+      // A reply to a notification leaves a reading in progress alone.
+      if (!(await read($, isPersonTurn)) && (state === 'playing' || state === 'paused')) return next(e)
       // speak replaces any reading in progress; stop alone resets the band for a manual Speak
-      await (await read($, isAuto) ? startReading($, e.answer) : ctl($, ['stop']))
+      await (await read($, isAuto) ? startReading($, whole) : ctl($, ['stop']))
     }
 
     return next(e)
@@ -219,7 +225,7 @@ export const register: Register = (on, options) => {
     const auto = await read($, isAuto)
     const isActive = v.state === 'playing' || v.state === 'paused'
     const status = isActive
-      ? `${v.state === 'paused' ? 'Paused' : 'Reading'} ${mmss(v.pos)} / ${mmss(v.total)}${v.isFinal ? '' : '+'}`
+      ? `${v.queued ? 'Waiting for another reading' : v.state === 'paused' ? 'Paused' : 'Reading'} ${mmss(v.pos)} / ${mmss(v.total)}${v.isFinal ? '' : '+'}`
       : v.state === 'done'
         ? 'Finished'
         : text === null
@@ -242,7 +248,7 @@ export const register: Register = (on, options) => {
         {v.state === 'playing' && (
           <Button key="pause" label={`${g(GLYPHS.pause)}Pause`} onPress={() => ctl($, ['pause'])} />
         )}
-        {v.state === 'paused' && (
+        {v.state === 'paused' && !v.queued && (
           <Button key="resume" label={`${g(GLYPHS.play)}Resume`} onPress={() => ctl($, ['resume'])} />
         )}
         {(isActive || v.state === 'done') &&

@@ -72,6 +72,7 @@ A new reply resets the row to **Speak**. The row appears after the first reply o
 | **Voice** | `bm_fable` | A Kokoro voice: `bm_` British male, `bf_` British female, `am_` American male, `af_` American female |
 | **Speed** | `1.2` | Starting speed: `1`, `1.2`, `1.5` or `2` |
 | **Pause for dictation** | `on` | Pause while you hold space to dictate |
+| **Stop when you send a message** | `on` | `off`: reading carries on after you send a message. Agent and task notifications never stop it |
 | **Follow along** | `sentence` | `sentence`: cursor and highlight. `cursor`: cursor only. `off` |
 | **Button icons** | `on` | Nerd Font icons. `off` for text buttons |
 
@@ -79,7 +80,7 @@ A new reply resets the row to **Speak**. The row appears after the first reply o
 {
   "pluginConfigs": {
     "lector@lector": {
-      "options": { "voice": "bm_fable", "speed": "1.2", "pauseOnDictation": "on", "followAlong": "sentence", "icons": "on" }
+      "options": { "voice": "bm_fable", "speed": "1.2", "pauseOnDictation": "on", "stopOnMessage": "on", "followAlong": "sentence", "icons": "on" }
     }
   }
 }

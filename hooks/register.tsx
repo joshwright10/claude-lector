@@ -25,6 +25,7 @@ let hasIcons = true
 let voice = 'bm_fable'
 let defaultSpeed = 1.2
 let isDictationPause = true
+let isStopOnMessage = true
 let followMode = 'sentence' // sentence: highlight and cursor; cursor: cursor only; off
 let lastSpaceAt = 0
 let lastDictationAt = 0
@@ -109,6 +110,7 @@ export const register: Register = (on, options) => {
   voice = typeof options.voice === 'string' ? options.voice : 'bm_fable'
   defaultSpeed = Number(options.speed) || 1.2
   isDictationPause = options.pauseOnDictation !== 'off'
+  isStopOnMessage = options.stopOnMessage !== 'off'
   followMode = typeof options.followAlong === 'string' ? options.followAlong : 'sentence'
 
   on('session.start', async ($, e, next) => {
@@ -121,11 +123,11 @@ export const register: Register = (on, options) => {
   })
 
   // Keeps the new reply and resets the player, so the band offers Speak for it. Speaking starts when a button is pressed.
-  // Sending a message ends the reading, so old speech does not run over the new turn.
+  // A message the person types ends the reading. Agent and task notifications do not.
   on('prompt.submit', async ($, e, next) => {
     try {
       const { state } = await read($, view)
-      if (!e.isMeta && (state === 'playing' || state === 'paused')) await ctl($, ['stop'])
+      if (isStopOnMessage && (e.origin.kind === 'composer' || e.origin.kind === 'bridge') && !e.isMeta && (state === 'playing' || state === 'paused')) await ctl($, ['stop'])
     } catch {
       // never block the message
     }

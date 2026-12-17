@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/joshwright10/claude-lector/compare/v0.3.0...v0.3.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* read the whole reply, not only the last turn ([#16](https://github.com/joshwright10/claude-lector/issues/16)) ([0678617](https://github.com/joshwright10/claude-lector/commit/0678617fbabf7eb02ce1b653861048319520e7ea))
+
 ## [0.3.0](https://github.com/joshwright10/claude-lector/compare/v0.2.0...v0.3.0) (2026-12-17)
 
 

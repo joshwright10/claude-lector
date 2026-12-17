@@ -190,7 +190,7 @@ export const register: Register = (on, options) => {
     const text = await read($, answer)
     const v = await read($, view)
 
-    if (e.props.hasSurvey || (text === null && v.state === 'idle')) {
+    if (e.props.hasSurvey) {
       return next(e)
     }
 
@@ -202,7 +202,9 @@ export const register: Register = (on, options) => {
       ? `${v.state === 'paused' ? 'Paused' : 'Reading'} ${mmss(v.pos)} / ${mmss(v.total)}${v.isFinal ? '' : '+'}`
       : v.state === 'done'
         ? 'Finished'
-        : 'Last reply ready'
+        : text === null
+          ? 'Ready'
+          : 'Last reply ready'
 
     const g = (glyph: string) => (hasIcons ? `${glyph} ` : '')
 

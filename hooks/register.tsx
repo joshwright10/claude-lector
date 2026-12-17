@@ -20,6 +20,9 @@ const GLYPHS = {
   prevSentence: '\u{F04AE}', nextSentence: '\u{F04AD}',
   prevLine: '\u{F013D}', nextLine: '\u{F013E}', speed: '\u{F04C5}', toggleOn: '\u{F0521}', toggleOff: '\u{F0522}',
 }
+// The Lector mark (docs/brand/exports/png/mark-128.png), inline so the row needs no file read.
+const MARK_PNG =
+  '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'
 let hasIcons = true
 // The settings from /config (plugin.json userConfig); a change there reloads the module.
 let voice = 'bm_fable'
@@ -191,7 +194,7 @@ export const register: Register = (on, options) => {
       return next(e)
     }
 
-    const { Box, Button, Text } = $.ui.resolve(e)
+    const { Box, Button, Text, Image } = $.ui.resolve(e)
     const speed = (await read($, speedOverride)) ?? defaultSpeed
     const auto = await read($, isAuto)
     const isActive = v.state === 'playing' || v.state === 'paused'
@@ -205,8 +208,10 @@ export const register: Register = (on, options) => {
 
     return (
       <Box>
+        {/* Terminals that cannot draw pictures show the alt text instead. */}
+        {Image ? <Image source={{ png: MARK_PNG }} columns={2} rows={1} alt="Lector" /> : <Text color="green" bold>Lector</Text>}
         <Text color="green" bold>
-          Lector -&gt;{' '}
+          {' '}-&gt;{' '}
         </Text>
         <Text dimColor>{status} </Text>
         {!isActive && text !== null && (

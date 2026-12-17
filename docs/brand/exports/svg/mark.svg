@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Lector mark</title>
+  <g id="cover" fill="#5FD7FF">
+    <path d="M128 64 Q96 32 48 40 Q24 40 24 64 V184 Q24 208 48 208 H104 Q120 208 128 224 Q136 208 152 208 H208 Q232 208 232 184 V64 Q232 40 208 40 Q160 32 128 64 Z"/>
+  </g>
+  <g id="pages" fill="#FFE8B0">
+    <path d="M128 80 Q104 48 56 56 Q40 56 40 72 V176 Q40 192 56 192 H104 Q120 192 128 208 Q136 192 152 192 H200 Q216 192 216 176 V72 Q216 56 200 56 Q152 48 128 80 Z"/>
+  </g>
+  <g id="spine" fill="#5FD7FF">
+    <rect x="120" y="72" width="16" height="56"/>
+  </g>
+  <g id="face" fill="#1D1F2B">
+    <circle cx="88" cy="104" r="24"/>
+    <circle cx="168" cy="104" r="24"/>
+    <path d="M88 136 H168 Q168 184 128 184 Q88 184 88 136 Z"/>
+  </g>
+  <g id="shine" fill="#FFE8B0">
+    <circle cx="96" cy="96" r="8"/>
+    <circle cx="176" cy="96" r="8"/>
+  </g>
+  <g id="tongue" fill="#FF8A5B">
+    <path d="M104 176 Q128 152 152 176 Q144 184 128 184 Q112 184 104 176 Z"/>
+  </g>
+</svg>

@@ -1,6 +1,6 @@
 {
   "name": "lector",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Reads Claude's replies aloud with a natural local voice. Buttons above the prompt: speak, pause, resume, previous and next sentence or line, speed, and a per-session auto-read toggle. Pauses while you dictate.",
   "author": {
     "name": "Josh Wright"
@@ -80,6 +80,16 @@
       "type": "string",
       "title": "Pause for dictation",
       "description": "on: pause reading while you dictate (hold the spacebar), so the microphone does not hear the voice, and resume about 2 seconds after you stop talking.",
+      "options": [
+        "on",
+        "off"
+      ],
+      "default": "on"
+    },
+    "stopOnMessage": {
+      "type": "string",
+      "title": "Stop when you send a message",
+      "description": "on: reading stops when you send a message (agent and task notifications never stop it). off: reading carries on until it ends or you press Stop.",
       "options": [
         "on",
         "off"

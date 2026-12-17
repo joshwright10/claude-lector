@@ -147,6 +147,10 @@ See [AGENTS.md](AGENTS.md) for the layout and checks, and [CONTRIBUTING.md](CONT
 rm -rf ~/.claude/lector
 ```
 
+## Credits
+
+The logo and brand kit in [docs/brand](docs/brand) were made with [Brand Studio](https://zepedro.com/plugins/brand-studio/) by José Silva (MIT).
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).

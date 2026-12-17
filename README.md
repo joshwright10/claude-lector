@@ -1,4 +1,6 @@
-# Lector
+<h1 align="center">
+  <img src="docs/brand/lockup-horizontal-reversed-tile.svg" alt="Lector" width="360">
+</h1>
 
 Reads Claude's replies out loud in [Claude Code](https://claude.com/claude-code) with a natural voice that runs on your Mac. Nothing leaves your machine.
 

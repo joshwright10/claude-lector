@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/joshwright10/claude-lector/compare/v0.3.1...v0.4.0) (2026-12-17)
+
+
+### Features
+
+* per-session players that take turns, plus reading fixes ([#23](https://github.com/joshwright10/claude-lector/issues/23)) ([b9ae283](https://github.com/joshwright10/claude-lector/commit/b9ae283cd1058a46529b166fc3843a093bac6c12))
+
 ## [0.3.1](https://github.com/joshwright10/claude-lector/compare/v0.3.0...v0.3.1) (2026-12-17)
 
 

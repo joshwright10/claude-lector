@@ -199,6 +199,19 @@ def kokoro_engine():
     return synth
 
 
+def default_output():
+    """CoreAudio's current default output device id, or None. Read directly: PortAudio caches its device list."""
+    import ctypes
+    try:
+        ca = ctypes.CDLL("/System/Library/Frameworks/CoreAudio.framework/CoreAudio")
+        addr = (ctypes.c_uint32 * 3)(0x644F7574, 0x676C6F62, 0)  # 'dOut', 'glob', main element
+        dev, size = ctypes.c_uint32(), ctypes.c_uint32(4)
+        ok = ca.AudioObjectGetPropertyData(1, ctypes.byref(addr), 0, None, ctypes.byref(size), ctypes.byref(dev)) == 0
+        return dev.value if ok else None
+    except Exception:
+        return None
+
+
 class Player:
     """Voices sentences ahead of the play position and feeds them to one open audio stream.
     Pause just stops feeding it, so pause, resume and stepping are instant and exact."""
@@ -220,13 +233,36 @@ class Player:
         self.cv = threading.Condition()
         self.stream = None
         if open_stream:
-            import sounddevice
-
-            def callback(outdata, frames, time_info, status):
-                outdata[:, 0] = self.fill(frames)
-            self.stream = sounddevice.OutputStream(samplerate=SR, channels=1, dtype="float32", callback=callback)
-            self.stream.start()
+            self._open()
+            threading.Thread(target=self._follow_device, daemon=True).start()
         threading.Thread(target=self._voice, args=(synth,), daemon=True).start()
+
+    def _open(self, refresh: bool = False):
+        import sounddevice
+        if refresh:  # PortAudio only sees the new default device after a restart
+            sounddevice._terminate()
+            sounddevice._initialize()
+
+        def callback(outdata, frames, time_info, status):
+            outdata[:, 0] = self.fill(frames)
+        self.stream = sounddevice.OutputStream(samplerate=SR, channels=1, dtype="float32", callback=callback)
+        self.stream.start()
+
+    def _follow_device(self):
+        """Moves the stream to the new default output (AirPods in or out); the play position is kept."""
+        dev = default_output()
+        while not self.stopped:
+            time.sleep(1)
+            now = default_output()
+            if now is None or now == dev:
+                continue
+            dev = now
+            try:
+                self.stream.stop()
+                self.stream.close()
+                self._open(refresh=True)
+            except Exception:  # a failed switch leaves the old stream; the next change tries again
+                pass
 
     def _voice(self, synth):
         synth = synth or kokoro_engine() or say_engine()
